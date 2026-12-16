@@ -1,6 +1,7 @@
 mergeInto(LibraryManager.library, {
     $GoosingGeeseYandex: {
         pendingProfile: null,
+        scoreWriteActive: false,
         profileWriteActive: false,
         nextProfileWriteAt: 0,
         getProfileSession: function () {
@@ -37,6 +38,38 @@ mergeInto(LibraryManager.library, {
 
     GoosingGeese_YandexHasSdk: function () {
         return typeof initYSDK !== "undefined" && initYSDK && typeof ysdk !== "undefined" && ysdk ? 1 : 0;
+    },
+
+    GoosingGeese_YandexSubmitScore__deps: ["$GoosingGeeseYandex"],
+    GoosingGeese_YandexSubmitScore: function (boardPtr, score, attemptPtr) {
+        const board = UTF8ToString(boardPtr);
+        const attempt = UTF8ToString(attemptPtr);
+        const state = GoosingGeeseYandex;
+        const reply = function (success) {
+            ygGameInstance.SendMessage("GoosingGeese.YandexPlatform", "ReceiveScoreResult", (success ? "1" : "0") + attempt);
+        };
+
+        if (state.scoreWriteActive || typeof ysdk === "undefined" || !ysdk || !ysdk.leaderboards) {
+            reply(false);
+            return;
+        }
+
+        state.scoreWriteActive = true;
+        (async function () {
+            let success = false;
+
+            try {
+                if (await ysdk.isAvailableMethod("leaderboards.setScore")) {
+                    await ysdk.leaderboards.setScore(board, score);
+                    success = true;
+                }
+            } catch (error) {
+                console.warn("Could not submit score to Yandex leaderboard:", board, error);
+            } finally {
+                state.scoreWriteActive = false;
+                reply(success);
+            }
+        })();
     },
 
     GoosingGeese_YandexReadProfile__deps: ["$GoosingGeeseYandex", "malloc", "$lengthBytesUTF8", "$stringToUTF8"],

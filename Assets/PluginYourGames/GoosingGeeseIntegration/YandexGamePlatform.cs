@@ -19,13 +19,17 @@ namespace GoosingGeese.Platforms
 #if Leaderboards_yg && Authorization_yg
         private const float LeaderboardReadInterval = 16f;
         private const float LeaderboardResponseTimeout = 8f;
+        private const float ScoreResponseTimeout = 30f;
 #endif
         private bool _isReadyReported;
 #if Leaderboards_yg && Authorization_yg
         private string _localPlayerId;
         private string _requestedAccountId;
-        private string _pendingScoreAccountId;
-        private int _pendingScore;
+        private readonly Dictionary<string, int> _pendingScores = new Dictionary<string, int>();
+        private string _scoreAttemptId;
+        private string _scoreAttemptAccount;
+        private int _scoreAttemptValue;
+        private float _scoreAttemptDeadline;
         private float _nextLeaderboardRead;
         private float _leaderboardResponseDeadline;
         private float _leaderboardViewDeadline;
@@ -91,6 +95,9 @@ namespace GoosingGeese.Platforms
         public void ReportGameplay(bool isReady, bool isActive)
         {
 #if Leaderboards_yg && Authorization_yg
+            if (_scoreAttemptId != null && Time.realtimeSinceStartup >= _scoreAttemptDeadline)
+                _scoreAttemptId = null;
+
             if (_leaderboardResponseDeadline > 0f && Time.realtimeSinceStartup >= _leaderboardResponseDeadline)
                 CompleteLeaderboardRequest(null);
 
@@ -120,6 +127,20 @@ namespace GoosingGeese.Platforms
             else
                 YG2.GameplayStop();
         }
+
+#if Leaderboards_yg && Authorization_yg
+        [UnityEngine.Scripting.Preserve]
+        public void ReceiveScoreResult(string result)
+        {
+            if (_scoreAttemptId == null || string.IsNullOrEmpty(result) || result.Substring(1) != _scoreAttemptId)
+                return;
+
+            _scoreAttemptId = null;
+
+            if (result[0] == '1')
+                AcknowledgeScore(_scoreAttemptAccount, _scoreAttemptValue);
+        }
+#endif
 
         public void RequestLeaderboard(string localPlayerId, Action<List<LeaderboardEntry>> onLoaded)
         {
@@ -151,12 +172,12 @@ namespace GoosingGeese.Platforms
         public void SubmitScore(int score)
         {
 #if Leaderboards_yg && Authorization_yg
-            if (HasPlatformSdk == false || YG2.isSDKEnabled == false || YG2.player.auth == false || score <= 0)
+            if (CanWriteScore() == false || score <= 0)
                 return;
 
-            _pendingScore = _pendingScoreAccountId == YG2.player.id ? Math.Max(_pendingScore, score) : score;
-            _pendingScoreAccountId = YG2.player.id;
-            _needsLeaderboard = true;
+            string account = YG2.player.id;
+            _pendingScores.TryGetValue(account, out int pending);
+            _pendingScores[account] = Math.Max(pending, score);
             TryRequestLeaderboard();
 #endif
         }
@@ -177,9 +198,21 @@ namespace GoosingGeese.Platforms
         }
 
 #if Leaderboards_yg && Authorization_yg
+        private static bool CanWriteScore()
+        {
+            return HasPlatformSdk && YG2.isSDKEnabled && YG2.infoYG.Leaderboards.enable
+                && YG2.player.auth && string.IsNullOrEmpty(YG2.player.id) == false
+                && (YG2.infoYG.Leaderboards.saveScoreAnonymousPlayers || YG2.player.name != InfoYG.ANONYMOUS);
+        }
+
         private void TryRequestLeaderboard()
         {
-            if (_needsLeaderboard == false || YG2.isSDKEnabled == false || Time.realtimeSinceStartup < _nextLeaderboardRead)
+            if (YG2.isSDKEnabled == false || Time.realtimeSinceStartup < _nextLeaderboardRead)
+                return;
+
+            bool hasScore = _scoreAttemptId == null && CanWriteScore() && _pendingScores.ContainsKey(YG2.player.id);
+
+            if (_needsLeaderboard == false && hasScore == false)
                 return;
 
             _needsLeaderboard = false;
@@ -221,12 +254,35 @@ namespace GoosingGeese.Platforms
                 });
             }
 
-            if (YG2.player.auth && _pendingScoreAccountId == _requestedAccountId && _pendingScore > previousScore)
-                YG2.SetLeaderboard(LeaderboardName, _pendingScore);
-
-            _pendingScore = 0;
+            if (_scoreAttemptId == null && CanWriteScore() && _pendingScores.TryGetValue(_requestedAccountId, out int pending))
+            {
+                if (pending <= previousScore)
+                    AcknowledgeScore(_requestedAccountId, pending);
+                else
+                    StartScoreWrite(_requestedAccountId, pending);
+            }
 
             CompleteLeaderboardRequest(entries);
+        }
+
+        private void AcknowledgeScore(string account, int score)
+        {
+            if (_pendingScores.TryGetValue(account, out int pending) && pending <= score)
+                _pendingScores.Remove(account);
+        }
+
+        private void StartScoreWrite(string account, int score)
+        {
+            _scoreAttemptId = Guid.NewGuid().ToString("N");
+            _scoreAttemptAccount = account;
+            _scoreAttemptValue = score;
+            _scoreAttemptDeadline = Time.realtimeSinceStartup + ScoreResponseTimeout;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+            GoosingGeese_YandexSubmitScore(LeaderboardName, score, _scoreAttemptId);
+#else
+            ReceiveScoreResult("1" + _scoreAttemptId);
+#endif
         }
 
         private void CompleteLeaderboardRequest(List<LeaderboardEntry> entries)
@@ -240,6 +296,11 @@ namespace GoosingGeese.Platforms
 #endif
 
 #if UNITY_WEBGL && !UNITY_EDITOR
+#if Leaderboards_yg && Authorization_yg
+        [DllImport("__Internal")]
+        private static extern void GoosingGeese_YandexSubmitScore(string board, int score, string attempt);
+#endif
+
         [DllImport("__Internal")]
         private static extern int GoosingGeese_YandexHasSdk();
 
