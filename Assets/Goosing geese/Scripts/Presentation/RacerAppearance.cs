@@ -9,7 +9,7 @@ namespace GoosingGeese.Presentation
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, "", "Assembly-CSharp", "RacerAppearance")]
     public class RacerAppearance : MonoBehaviour
     {
-        private const float CompactModelScale = 0.3f;
+        private const float CompactModelScale = 0.21f;
 
         [SerializeField, Min(0.1f)] private float _modelLength = 5f;
         [SerializeField] private GameObject _compactModel;
