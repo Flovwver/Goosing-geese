@@ -9,6 +9,7 @@ namespace GoosingGeese.Presentation
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, "", "Assembly-CSharp", "RacerAppearance")]
     public class RacerAppearance : MonoBehaviour
     {
+        private const float RaceVisualScale = 2f;
         private const float CompactModelScale = 0.45f;
 
         [SerializeField, Min(0.1f)] private float _modelLength = 5f;
@@ -103,10 +104,10 @@ namespace GoosingGeese.Presentation
             if (length > Mathf.Epsilon)
             {
                 float normalizedScale = _modelLength / length;
-                float visualScale = prefab == _compactModel ? CompactModelScale : 1f;
+                float visualScale = RaceVisualScale * (prefab == _compactModel ? CompactModelScale : 1f);
                 _replacement.transform.localScale *= normalizedScale * visualScale;
 
-                if (visualScale < 1f)
+                if (visualScale != 1f)
                 {
                     float floorOffset = lowestPoint - boundsPivotHeight;
                     _replacement.transform.position += Vector3.up * (floorOffset * normalizedScale * (1f - visualScale));
