@@ -40,6 +40,7 @@ namespace GoosingGeese.Presentation
         private GameObject _trophy;
         private GameObject _garageButton;
         private GameObject _menuBackdrop;
+        private Text _menuTitle;
         private Text _wallet;
         private Text _garageLabel;
         private Text _trophyLabel;
@@ -112,6 +113,7 @@ namespace GoosingGeese.Presentation
             _menuBackdrop.SetActive(showStartMenu);
             _levelButton.SetActive(showStartMenu);
             _levelLabel.text = _race.Session.Text.Get("level") + _race.Progress.Level + " →";
+            _menuTitle.text = _race.Session.Text.Get("game.title");
             _wallet.text = _race.Progress.Balance + _race.Session.Text.Get("pts.2");
             _gear.SetActive(showNavigation);
             _trophy.SetActive(showNavigation && waiting);
@@ -264,11 +266,11 @@ namespace GoosingGeese.Presentation
             var footerImage = footer.gameObject.AddComponent<Image>();
             footerImage.color = _ui.Theme.Header;
             footerImage.raycastTarget = false;
-            Text title = _ui.CreateHeading(rect, _race.Session.Text.Get("game.title"), 68);
-            title.fontStyle = FontStyle.Normal;
-            title.lineSpacing = 0.85f;
-            _ui.Place(title.rectTransform, new Vector2(0.12f, 0.65f), new Vector2(0.88f, 0.81f));
-            var outline = title.gameObject.AddComponent<Outline>();
+            _menuTitle = _ui.CreateHeading(rect, _race.Session.Text.Get("game.title"), 68);
+            _menuTitle.fontStyle = FontStyle.Normal;
+            _menuTitle.lineSpacing = 0.85f;
+            _ui.Place(_menuTitle.rectTransform, new Vector2(0.12f, 0.65f), new Vector2(0.88f, 0.81f));
+            var outline = _menuTitle.gameObject.AddComponent<Outline>();
             outline.effectColor = _ui.Theme.Ink;
             outline.effectDistance = new Vector2(3f, -3f);
             _wallet = _ui.CreateLabel(rect, "", 24);
