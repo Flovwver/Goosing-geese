@@ -2400,6 +2400,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4849415397098960383, guid: 528ac5758e2f6644c89bea6aa75538e1, type: 3}
   m_PrefabInstance: {fileID: 1464469445466606345}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &543450651709855100 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 9021456783249820302, guid: 528ac5758e2f6644c89bea6aa75538e1, type: 3}
+  m_PrefabInstance: {fileID: 1464469445466606345}
+  m_PrefabAsset: {fileID: 0}
 --- !u!136 &543450651709855093
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -2477,6 +2482,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GoosingGeese.Presentation.RacerAppearance
   _modelLength: 5
   _compactModel: {fileID: 3791262560391127436, guid: 515a296395b52b3419a053dc468bbd0c, type: 3}
+  _visualRoot: {fileID: 543450651709855100}
 --- !u!1001 &1464469445466606345
 PrefabInstance:
   m_ObjectHideFlags: 0
