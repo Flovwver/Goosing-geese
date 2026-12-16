@@ -2476,6 +2476,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GoosingGeese.Presentation.RacerAppearance
   _modelLength: 5
+  _compactModel: {fileID: 3791262560391127436, guid: 515a296395b52b3419a053dc468bbd0c, type: 3}
 --- !u!1001 &1464469445466606345
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2484,6 +2485,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 9021456783249820302, guid: 528ac5758e2f6644c89bea6aa75538e1, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.05
+      objectReference: {fileID: 0}
     - target: {fileID: 409413674140684143, guid: 528ac5758e2f6644c89bea6aa75538e1, type: 3}
       propertyPath: m_Constraints
       value: 80

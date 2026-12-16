@@ -9,7 +9,11 @@ namespace GoosingGeese.Presentation
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, "", "Assembly-CSharp", "RacerAppearance")]
     public class RacerAppearance : MonoBehaviour
     {
+        private const float RaceVisualScale = 2f;
+        private const float CompactModelScale = 0.45f;
+
         [SerializeField, Min(0.1f)] private float _modelLength = 5f;
+        [SerializeField] private GameObject _compactModel;
         private Renderer[] _originalRenderers;
         private GameObject _replacement;
         private OverheatTracker _overheat;
@@ -84,15 +88,31 @@ namespace GoosingGeese.Presentation
             _replacement.name = "Selected model";
             _replacement.transform.localPosition = Vector3.zero;
             _replacement.transform.localRotation = Quaternion.identity;
+            float boundsPivotHeight = _replacement.transform.position.y;
             Bounds bounds = new Bounds(_replacement.transform.position, Vector3.zero);
+            float lowestPoint = float.PositiveInfinity;
 
             foreach (Renderer renderer in _replacement.GetComponentsInChildren<Renderer>())
-                bounds.Encapsulate(renderer.bounds);
+            {
+                Bounds rendererBounds = renderer.bounds;
+                bounds.Encapsulate(rendererBounds);
+                lowestPoint = Mathf.Min(lowestPoint, rendererBounds.min.y);
+            }
 
             float length = Mathf.Max(bounds.size.x, bounds.size.z);
 
             if (length > Mathf.Epsilon)
-                _replacement.transform.localScale *= _modelLength / length;
+            {
+                float normalizedScale = _modelLength / length;
+                float visualScale = RaceVisualScale * (prefab == _compactModel ? CompactModelScale : 1f);
+                _replacement.transform.localScale *= normalizedScale * visualScale;
+
+                if (visualScale != 1f)
+                {
+                    float floorOffset = lowestPoint - boundsPivotHeight;
+                    _replacement.transform.position += Vector3.up * (floorOffset * normalizedScale * (1f - visualScale));
+                }
+            }
 
             foreach (Collider collider in _replacement.GetComponentsInChildren<Collider>())
                 collider.enabled = false;

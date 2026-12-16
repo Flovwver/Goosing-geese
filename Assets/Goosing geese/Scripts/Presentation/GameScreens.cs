@@ -211,7 +211,7 @@ namespace GoosingGeese.Presentation
             _canvasRoot = root;
             _safeArea = _ui.CreateRect("Safe area", root.transform, Vector2.zero, Vector2.one);
             _status = _ui.CreateLabel(_safeArea, "", 23);
-            _ui.Place(_status.rectTransform, new Vector2(0.22f, 0.81f), new Vector2(0.9f, 0.88f));
+            _ui.Place(_status.rectTransform, new Vector2(0.16f, 0.81f), new Vector2(0.84f, 0.88f));
             _bendNotice = _ui.CreateLabel(_safeArea, "", 22);
             _bendNotice.color = new Color(0.25f, 0.84f, 0.25f, 1f);
             _bendNotice.gameObject.AddComponent<Outline>().effectColor = Color.black;
@@ -246,7 +246,7 @@ namespace GoosingGeese.Presentation
             _levelButton = levelButton.gameObject;
             _levelLabel = levelButton.GetComponentInChildren<Text>();
             _levelLabel.fontSize = 22;
-            _ui.Place((RectTransform)_levelButton.transform, new Vector2(0.31f, 0.815f), new Vector2(0.79f, 0.855f));
+            _ui.Place((RectTransform)_levelButton.transform, new Vector2(0.26f, 0.815f), new Vector2(0.74f, 0.855f));
             BuildMenuChrome();
             ConfigureRaceHud();
         }
