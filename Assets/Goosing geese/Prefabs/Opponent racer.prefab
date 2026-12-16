@@ -243,3 +243,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GoosingGeese.Presentation.RacerAppearance
   _modelLength: 5
+  _compactModel: {fileID: 3791262560391127436, guid: 515a296395b52b3419a053dc468bbd0c, type: 3}
