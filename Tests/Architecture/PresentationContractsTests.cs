@@ -24,11 +24,17 @@ public static class PresentationContractsTests
         {
             CheckBackgroundAudio(race.GetComponent<GameAudio>());
             var label = (Text)typeof(GameScreens).GetField("_garageLabel", Flags).GetValue(screens);
+            var title = (Text)typeof(GameScreens).GetField("_menuTitle", Flags).GetValue(screens);
             string before = label.text;
+            string initialTitle = race.Progress.UseEnglish ? "Goosing geese" : "Гусение гусей";
+            string toggledTitle = race.Progress.UseEnglish ? "Гусение гусей" : "Goosing geese";
+            Require(title.text == initialTitle, "The start screen must show the localized game title.");
             race.Progress.ToggleLanguage();
             Require(label.text != before, "Language change must refresh existing labels through model notification.");
+            Require(title.text == toggledTitle, "The start screen title must refresh immediately.");
             race.Progress.ToggleLanguage();
             Require(label.text == before, "Language toggle must be reversible.");
+            Require(title.text == initialTitle, "The title language toggle must be reversible.");
             var garage = race.GetComponent<RacerGarage>();
             var player = (Racer)typeof(WorldPresentation).GetField("_player", Flags).GetValue(world);
             var appearance = player.GetComponent<RacerAppearance>();
