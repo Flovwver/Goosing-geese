@@ -246,7 +246,7 @@ namespace GoosingGeese.Presentation
             _levelButton = levelButton.gameObject;
             _levelLabel = levelButton.GetComponentInChildren<Text>();
             _levelLabel.fontSize = 22;
-            _ui.Place((RectTransform)_levelButton.transform, new Vector2(0.31f, 0.815f), new Vector2(0.79f, 0.855f));
+            _ui.Place((RectTransform)_levelButton.transform, new Vector2(0.26f, 0.815f), new Vector2(0.74f, 0.855f));
             BuildMenuChrome();
             ConfigureRaceHud();
         }
