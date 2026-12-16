@@ -19,6 +19,8 @@ namespace GoosingGeese.Platforms
 #if Leaderboards_yg && Authorization_yg
         private const float LeaderboardReadInterval = 16f;
         private const float LeaderboardResponseTimeout = 8f;
+        private const float MaximumRetryBaseDelay = 240f;
+        private const float RetryJitterFraction = 0.25f;
         private const float ScoreResponseTimeout = 30f;
 #endif
         private bool _isReadyReported;
@@ -26,11 +28,13 @@ namespace GoosingGeese.Platforms
         private string _localPlayerId;
         private string _requestedAccountId;
         private readonly Dictionary<string, int> _pendingScores = new Dictionary<string, int>();
+        private readonly System.Random _retryRandom = new System.Random(Guid.NewGuid().GetHashCode());
         private string _scoreAttemptId;
         private string _scoreAttemptAccount;
         private int _scoreAttemptValue;
         private float _scoreAttemptDeadline;
         private float _nextLeaderboardRead;
+        private float _retryBaseDelay = LeaderboardReadInterval;
         private float _leaderboardResponseDeadline;
         private float _leaderboardViewDeadline;
         private bool _needsLeaderboard;
@@ -96,10 +100,13 @@ namespace GoosingGeese.Platforms
         {
 #if Leaderboards_yg && Authorization_yg
             if (_scoreAttemptId != null && Time.realtimeSinceStartup >= _scoreAttemptDeadline)
+            {
                 _scoreAttemptId = null;
+                DelayLeaderboardRetry();
+            }
 
             if (_leaderboardResponseDeadline > 0f && Time.realtimeSinceStartup >= _leaderboardResponseDeadline)
-                CompleteLeaderboardRequest(null);
+                FailLeaderboardRead();
 
             if (_onLeaderboardLoaded != null && Time.realtimeSinceStartup >= _leaderboardViewDeadline)
             {
@@ -139,6 +146,8 @@ namespace GoosingGeese.Platforms
 
             if (result[0] == '1')
                 AcknowledgeScore(_scoreAttemptAccount, _scoreAttemptValue);
+            else
+                DelayLeaderboardRetry();
         }
 #endif
 
@@ -151,9 +160,17 @@ namespace GoosingGeese.Platforms
                 return;
             }
 
+            float now = Time.realtimeSinceStartup;
+
+            if (_retryBaseDelay > LeaderboardReadInterval && now < _nextLeaderboardRead && _leaderboardResponseDeadline == 0f)
+            {
+                onLoaded?.Invoke(null);
+                return;
+            }
+
             _localPlayerId = localPlayerId;
             _onLeaderboardLoaded = onLoaded;
-            _leaderboardViewDeadline = Math.Max(Time.realtimeSinceStartup, _nextLeaderboardRead) + LeaderboardResponseTimeout;
+            _leaderboardViewDeadline = (_leaderboardResponseDeadline > 0f ? _leaderboardResponseDeadline : Math.Max(now, _nextLeaderboardRead) + LeaderboardResponseTimeout);
             _needsLeaderboard = true;
             TryRequestLeaderboard();
 #else
@@ -207,7 +224,7 @@ namespace GoosingGeese.Platforms
 
         private void TryRequestLeaderboard()
         {
-            if (YG2.isSDKEnabled == false || Time.realtimeSinceStartup < _nextLeaderboardRead)
+            if (YG2.isSDKEnabled == false || _leaderboardResponseDeadline > 0f || Time.realtimeSinceStartup < _nextLeaderboardRead)
                 return;
 
             bool hasScore = _scoreAttemptId == null && CanWriteScore() && _pendingScores.ContainsKey(YG2.player.id);
@@ -231,7 +248,7 @@ namespace GoosingGeese.Platforms
 
             if (data.players == null || (data.players.Length == 1 && data.players[0].rank <= 0))
             {
-                CompleteLeaderboardRequest(null);
+                FailLeaderboardRead();
                 return;
             }
 
@@ -254,12 +271,19 @@ namespace GoosingGeese.Platforms
                 });
             }
 
-            if (_scoreAttemptId == null && CanWriteScore() && _pendingScores.TryGetValue(_requestedAccountId, out int pending))
+            bool hasPendingScore = _pendingScores.TryGetValue(_requestedAccountId ?? "", out int pending);
+
+            if (_scoreAttemptId == null)
             {
-                if (pending <= previousScore)
-                    AcknowledgeScore(_requestedAccountId, pending);
-                else
-                    StartScoreWrite(_requestedAccountId, pending);
+                if (hasPendingScore == false)
+                    _retryBaseDelay = LeaderboardReadInterval;
+                else if (CanWriteScore())
+                {
+                    if (pending <= previousScore)
+                        AcknowledgeScore(_requestedAccountId, pending);
+                    else
+                        StartScoreWrite(_requestedAccountId, pending);
+                }
             }
 
             CompleteLeaderboardRequest(entries);
@@ -267,8 +291,23 @@ namespace GoosingGeese.Platforms
 
         private void AcknowledgeScore(string account, int score)
         {
+            _retryBaseDelay = LeaderboardReadInterval;
+
             if (_pendingScores.TryGetValue(account, out int pending) && pending <= score)
                 _pendingScores.Remove(account);
+        }
+
+        private void DelayLeaderboardRetry()
+        {
+            float delay = _retryBaseDelay * (1f + (float)_retryRandom.NextDouble() * RetryJitterFraction);
+            _nextLeaderboardRead = Math.Max(_nextLeaderboardRead, Time.realtimeSinceStartup + delay);
+            _retryBaseDelay = Math.Min(MaximumRetryBaseDelay, _retryBaseDelay * 2f);
+        }
+
+        private void FailLeaderboardRead()
+        {
+            DelayLeaderboardRetry();
+            CompleteLeaderboardRequest(null);
         }
 
         private void StartScoreWrite(string account, int score)
