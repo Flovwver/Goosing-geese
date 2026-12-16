@@ -121,11 +121,12 @@ namespace GoosingGeese.Presentation
 
         private void ShowResult()
         {
-            var rect = _ui.CreateRect("Panel result", _safeArea, new Vector2(0.06f, 0.025f), new Vector2(0.94f, 0.48f));
+            var rect = _ui.CreateRect("Panel result", _safeArea, new Vector2(0.06f, 0.26f), new Vector2(0.94f, 0.78f));
             _panel = rect.gameObject;
             var layout = _panel.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(24, 24, 24, 24);
             layout.spacing = 12f;
+            layout.childAlignment = TextAnchor.LowerCenter;
             layout.childControlHeight = true;
             layout.childControlWidth = true;
             layout.childForceExpandHeight = false;
