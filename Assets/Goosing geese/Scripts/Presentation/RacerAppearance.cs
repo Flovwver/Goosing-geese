@@ -14,6 +14,7 @@ namespace GoosingGeese.Presentation
 
         [SerializeField, Min(0.1f)] private float _modelLength = 5f;
         [SerializeField] private GameObject _compactModel;
+        [SerializeField] private Transform _visualRoot;
         private Renderer[] _originalRenderers;
         private GameObject _replacement;
         private OverheatTracker _overheat;
@@ -84,10 +85,12 @@ namespace GoosingGeese.Presentation
 
             ClearReplacement();
             SetOriginalVisibility(false);
-            _replacement = Instantiate(prefab, transform, false);
+            Transform visualRoot = _visualRoot != null ? _visualRoot : transform;
+            Vector3 offset = transform.InverseTransformPoint(visualRoot.position);
+            offset.y = 0f;
+            _replacement = Instantiate(prefab, visualRoot, false);
             _replacement.name = "Selected model";
-            _replacement.transform.localPosition = Vector3.zero;
-            _replacement.transform.localRotation = Quaternion.identity;
+            _replacement.transform.SetPositionAndRotation(transform.TransformPoint(offset), transform.rotation);
             float boundsPivotHeight = _replacement.transform.position.y;
             Bounds bounds = new Bounds(_replacement.transform.position, Vector3.zero);
             float lowestPoint = float.PositiveInfinity;

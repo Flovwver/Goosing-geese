@@ -65,9 +65,30 @@ public static class MergeIntegrationTests
                 }
             }
 
+            Transform visualRoot = appearance.transform.Find("Visual offset");
+            Require(visualRoot != null && Mathf.Abs(visualRoot.localPosition.x + 1.05f) < 0.001f, "The player must have the approved visual offset.");
+            var rigidbody = racer.GetComponent<Rigidbody>();
+            Vector3 physicalPosition = rigidbody.position;
+
+            for (int index = 0; index < catalog.Count; index++)
+            {
+                RacerAppearanceDefinition entry = catalog.GetEntry(index);
+
+                if (entry.Model == null)
+                    continue;
+
+                appearance.ShowModel(entry.Model);
+                Transform model = visualRoot.Cast<Transform>().SingleOrDefault(child => child.name == "Selected model" && child.gameObject.activeSelf);
+                Require(model != null, "Every replacement must use the same visual root as the goose.");
+                float localX = appearance.transform.InverseTransformPoint(model.position).x;
+                Require(Mathf.Abs(localX - visualRoot.localPosition.x) < 0.001f, "The replacement must use the approved lateral offset.");
+                Require(rigidbody.position == physicalPosition, "Changing the model must not move the rigidbody.");
+                Require(model.GetComponentsInChildren<Collider>().All(collider => collider.enabled == false), "Replacement colliders must remain disabled.");
+            }
+
             int goatIndex = Enumerable.Range(0, garage.AppearanceCount).Single(index => catalog.GetEntry(index).ModelId == "goat");
             Require(garage.Browse(goatIndex), "The garage must preview the goat.");
-            Transform goat = appearance.transform.Find("Selected model");
+            Transform goat = visualRoot.Cast<Transform>().Single(child => child.name == "Selected model" && child.gameObject.activeSelf);
             Require(goat.Find("Rider/Rider torso") != null, "The goat must have its rider.");
             var skateParts = goat.Find("Roller skates").Cast<Transform>().ToArray();
             Require(skateParts.Count(part => part.name == "Roller boot") == 4, "The goat must have a skate on each hoof.");
